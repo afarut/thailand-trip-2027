@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Таиланд · Февраль 2027 — Интерактивная карта поездки</title>
+  <meta name="description" content="Интерактивная карта поездки в Таиланд (февраль 2027): база на Пхукете, пляжи, смотровые, храмы, выезды на острова, деловая встреча и поиск MacBook в Бангкоке." />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b5d69'/%3E%3Cpath d='M32 14c-8.3 0-15 6.7-15 15 0 11.2 15 23 15 23s15-11.8 15-23c0-8.3-6.7-15-15-15zm0 20.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z' fill='%23fbf9f5'/%3E%3C/svg%3E"
+  />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Список мест и фильтры">
+      <header class="sidebar-header">
+        <div class="brand-row">
+          <div>
+            <p class="eyebrow">Февраль 2027 · 9–10 дней</p>
+            <h1 class="brand-title">Таиланд</h1>
+          </div>
+          <button
+            type="button"
+            class="icon-btn mobile-close-btn"
+            id="mobile-close-sidebar"
+            aria-label="Скрыть список"
+            title="Скрыть список"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Compact Trip Summary Strip -->
+        <div class="trip-summary" id="trip-summary">
+          <button type="button" class="summary-chip" data-jump="bangkok-meeting" title="Перейти к точке в Бангкоке">
+            <span class="summary-label">Бангкок · встреча</span>
+            <span class="summary-value">100 000 ₽</span>
+          </button>
+          <button type="button" class="summary-chip" data-jump="bkk-fortune-town" title="Перейти к точке поиска MacBook">
+            <span class="summary-label">MacBook M4 Pro</span>
+            <span class="summary-value">150–170k ₽</span>
+          </button>
+          <button type="button" class="summary-chip summary-chip--accent" data-jump="phuket-old-town" title="Китайский Новый год 6 февраля 2027">
+            <span class="summary-label">6 фев · КНГ 2027</span>
+            <span class="summary-value">Старый город</span>
+          </button>
+        </div>
+
+        <!-- Region Quick Focus -->
+        <nav class="region-tabs" aria-label="Быстрый переход по регионам">
+          <button type="button" class="region-btn is-active" data-region="all" id="region-all">Все точки</button>
+          <button type="button" class="region-btn" data-region="phuket" id="region-phuket">Пхукет</button>
+          <button type="button" class="region-btn" data-region="daytrips" id="region-daytrips">Острова</button>
+          <button type="button" class="region-btn" data-region="bangkok" id="region-bangkok">Бангкок</button>
+        </nav>
+
+        <!-- Search -->
+        <div class="search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Поиск: пляж, Пхи-Пхи, MacBook, закат..."
+            autocomplete="off"
+          />
+          <button type="button" class="search-clear" id="search-clear" hidden aria-label="Очистить поиск">×</button>
+        </div>
+
+        <!-- Category Filters -->
+        <div class="category-strip" id="category-filters" role="group" aria-label="Фильтр по категориям"></div>
+
+        <!-- Status Filters + Progress -->
+        <div class="status-bar">
+          <div class="status-tabs" id="status-filters" role="group" aria-label="Фильтр по статусу">
+            <button type="button" class="status-tab is-active" data-status="all">Все</button>
+            <button type="button" class="status-tab" data-status="planned">В плане</button>
+            <button type="button" class="status-tab" data-status="want">Хочу</button>
+            <button type="button" class="status-tab" data-status="visited">Был</button>
+          </div>
+          <span class="places-count" id="places-count">0 мест</span>
+        </div>
+      </header>
+
+      <!-- Scrollable List -->
+      <div class="places-list" id="places-list" role="list"></div>
+
+      <!-- Sidebar Footer Actions -->
+      <footer class="sidebar-footer">
+        <button type="button" class="btn btn-primary" id="btn-add-mode">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>Добавить точку</span>
+        </button>
+        <div class="footer-secondary">
+          <button type="button" class="btn btn-ghost" id="btn-export" title="Сохранить все точки и заметки в JSON-файл">Экспорт</button>
+          <label class="btn btn-ghost" for="import-file" title="Загрузить точки и заметки из JSON-файла">
+            Импорт
+            <input type="file" id="import-file" accept="application/json" hidden />
+          </label>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- Map Area -->
+    <main class="map-stage" aria-label="Интерактивная карта Таиланда">
+      <div id="map" class="map-canvas"></div>
+
+      <!-- Mobile Top Trigger -->
+      <div class="map-floating-left">
+        <button type="button" class="floating-pill mobile-open-btn" id="mobile-open-sidebar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <span>Места</span>
+          <span class="pill-counter" id="mobile-count">0</span>
+        </button>
+
+        <button type="button" class="floating-pill desktop-toggle-btn" id="desktop-toggle-sidebar" title="Свернуть или развернуть панель">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+          <span>Список</span>
+        </button>
+      </div>
+
+      <!-- Map Layer Controls & Fit Bounds -->
+      <div class="map-floating-right">
+        <div class="segmented-control" role="group" aria-label="Слой карты">
+          <button type="button" class="seg-btn is-active" data-layer="streets" id="layer-streets">Карта</button>
+          <button type="button" class="seg-btn" data-layer="topo" id="layer-topo">Рельеф</button>
+          <button type="button" class="seg-btn" data-layer="satellite" id="layer-satellite">Спутник</button>
+        </div>
+        <button type="button" class="floating-icon-btn" id="btn-fit-bounds" title="Показать все отфильтрованные точки">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>
+        </button>
+      </div>
+
+      <!-- Pin Drop Banner -->
+      <div class="drop-banner" id="drop-banner" hidden role="status">
+        <div class="drop-banner-text">
+          <strong>Режим добавления точки:</strong> кликни в любое место на карте
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost-light" id="btn-cancel-drop">Отмена</button>
+      </div>
+
+      <!-- Slide-over Place Details Drawer -->
+      <section class="detail-drawer" id="detail-drawer" aria-label="Детали выбранного места" hidden>
+        <div class="detail-header">
+          <div class="detail-badges">
+            <span class="cat-badge" id="detail-category"></span>
+            <span class="region-badge" id="detail-region"></span>
+          </div>
+          <button type="button" class="icon-btn" id="detail-close" aria-label="Закрыть карточку">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="detail-body">
+          <h2 class="detail-title" id="detail-title"></h2>
+          <p class="detail-subtitle" id="detail-subtitle"></p>
+
+          <!-- Quick Info Grid -->
+          <div class="detail-meta-grid" id="detail-meta"></div>
+
+          <!-- Description -->
+          <p class="detail-description" id="detail-description"></p>
+
+          <!-- Feb 2027 Tip -->
+          <div class="detail-tip" id="detail-tip-box" hidden>
+            <span class="tip-label">Совет на февраль 2027</span>
+            <p class="tip-text" id="detail-tip"></p>
+          </div>
+
+          <!-- Status Selector -->
+          <div class="detail-section">
+            <span class="section-label">Статус в маршруте</span>
+            <div class="status-picker" id="detail-status-picker">
+              <button type="button" class="pick-btn" data-set-status="idea">Идея</button>
+              <button type="button" class="pick-btn" data-set-status="want">Хочу</button>
+              <button type="button" class="pick-btn" data-set-status="planned">В плане</button>
+              <button type="button" class="pick-btn" data-set-status="visited">Был</button>
+            </div>
+          </div>
+
+          <!-- Personal Notes -->
+          <div class="detail-section">
+            <div class="notes-header">
+              <label class="section-label" for="detail-notes">Мои заметки</label>
+              <span class="save-indicator" id="save-indicator">Сохранено</span>
+            </div>
+            <textarea
+              id="detail-notes"
+              class="notes-textarea"
+              rows="3"
+              placeholder="Добавь свои заметки: время, контакты, цены, впечатления..."
+            ></textarea>
+          </div>
+
+          <!-- Actions -->
+          <div class="detail-actions">
+            <a id="detail-gmaps" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>Открыть в Google Maps</span>
+            </a>
+            <button type="button" class="btn btn-danger" id="detail-delete" hidden>Удалить точку</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add Custom Place Modal -->
+  <div class="modal-backdrop" id="add-modal" hidden role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="add-modal-title">Новая точка на карте</h2>
+        <button type="button" class="icon-btn" id="modal-close" aria-label="Закрыть окно">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="add-place-form" class="modal-form">
+        <div class="form-field">
+          <label for="new-title">Название места *</label>
+          <input type="text" id="new-title" required placeholder="Например: Кафе с видом на закат" />
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="new-category">Категория</label>
+            <select id="new-category">
+              <option value="beaches">Пляжи</option>
+              <option value="viewpoints">Смотровые</option>
+              <option value="culture">Культура и храмы</option>
+              <option value="food">Еда и рынки</option>
+              <option value="fun">Развлечения</option>
+              <option value="daytrips">Острова и выезды</option>
+              <option value="business">Дела и техника</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="new-region">Регион</label>
+            <select id="new-region">
+              <option value="phuket">Пхукет</option>
+              <option value="daytrips">Острова / материк</option>
+              <option value="bangkok">Бангкок</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="new-budget">Бюджет / цена</label>
+            <input type="text" id="new-budget" placeholder="Например: 500 THB или Бесплатно" />
+          </div>
+          <div class="form-field">
+            <label for="new-status">Статус</label>
+            <select id="new-status">
+              <option value="want">Хочу</option>
+              <option value="planned">В плане</option>
+              <option value="idea">Идея</option>
+              <option value="visited">Был</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="new-coords">Координаты (широта, долгота)</label>
+          <input type="text" id="new-coords" readonly />
+        </div>
+        <div class="form-field">
+          <label for="new-description">Описание / заметка</label>
+          <textarea id="new-description" rows="3" placeholder="Зачем сюда ехать, ориентиры, советы..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="modal-cancel">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить точку</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="data/places.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
