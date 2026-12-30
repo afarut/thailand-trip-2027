@@ -1,0 +1,13 @@
+{
+  "name": "thailand-trip-2027",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive Thailand February 2027 trip map",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
