@@ -91,5 +91,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Thailand Trip 2027 v2 running at http://localhost:${PORT}`);
+  console.log(`Thailand Trip 2027 v3 running at http://localhost:${PORT}`);
 });
