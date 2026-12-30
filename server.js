@@ -2,6 +2,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -9,21 +10,23 @@ const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.K_SERVICE ? "0.0.0.0" : "127.0.0.1";
 
 const ROUTES = {
-  "/": { file: "index.html", type: "text/html; charset=utf-8" },
-  "/index.html": { file: "index.html", type: "text/html; charset=utf-8" },
-  "/styles.css": { file: "styles.css", type: "text/css; charset=utf-8" },
-  "/app.js": { file: "app.js", type: "application/javascript; charset=utf-8" },
-  "/data/places.js": { file: "data/places.js", type: "application/javascript; charset=utf-8" }
+  "/": { file: "index.html", type: "text/html; charset=utf-8", cache: "public, max-age=300" },
+  "/index.html": { file: "index.html", type: "text/html; charset=utf-8", cache: "public, max-age=300" },
+  "/styles.css": { file: "styles.css", type: "text/css; charset=utf-8", cache: "public, max-age=3600" },
+  "/app.js": { file: "app.js", type: "application/javascript; charset=utf-8", cache: "public, max-age=3600" },
+  "/data/tour-data.js": { file: "data/tour-data.js", type: "application/javascript; charset=utf-8", cache: "public, max-age=3600" }
 };
 
-// Preload and precompress tiny static assets once at startup for minimal CPU & egress
+// Preload, precompress (gzip level 9), and compute ETag once at startup
 const ASSETS = new Map();
 for (const [route, meta] of Object.entries(ROUTES)) {
-  const fullPath = path.join(__dirname, meta.file);
-  const raw = fs.readFileSync(fullPath);
+  const raw = fs.readFileSync(path.join(__dirname, meta.file));
   const gz = zlib.gzipSync(raw, { level: 9 });
+  const etag = `"${crypto.createHash("sha256").update(raw).digest("hex").slice(0, 16)}"`;
   ASSETS.set(route, {
     type: meta.type,
+    cache: meta.cache,
+    etag,
     raw,
     gz
   });
@@ -51,6 +54,16 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (req.headers["if-none-match"] === asset.etag) {
+    res.writeHead(304, {
+      "ETag": asset.etag,
+      "Cache-Control": asset.cache,
+      "Vary": "Accept-Encoding"
+    });
+    res.end();
+    return;
+  }
+
   const acceptEncoding = String(req.headers["accept-encoding"] || "");
   const useGzip = acceptEncoding.includes("gzip");
   const body = useGzip ? asset.gz : asset.raw;
@@ -58,7 +71,8 @@ const server = http.createServer((req, res) => {
   const headers = {
     "Content-Type": asset.type,
     "Content-Length": body.length,
-    "Cache-Control": "public, max-age=300",
+    "Cache-Control": asset.cache,
+    "ETag": asset.etag,
     "Vary": "Accept-Encoding",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin"
@@ -77,5 +91,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Thailand Trip Map running at http://localhost:${PORT}`);
+  console.log(`Thailand Trip 2027 v2 running at http://localhost:${PORT}`);
 });
